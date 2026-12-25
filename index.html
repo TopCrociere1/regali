@@ -116,6 +116,7 @@ details summary{cursor:pointer;font-weight:600}
 .pren small{display:block;color:var(--muted);font-size:12px}
 .st{font-size:12px;font-weight:700;border-radius:999px;padding:3px 10px;white-space:nowrap;align-self:center}
 .st.ok{background:#e3f6ea;color:#1c7a3e}.st.at{background:#fff3df;color:#9a5b00}
+.sugg{display:grid;gap:8px;margin-top:10px}.sugg button{font:inherit;font-size:15px;line-height:1.45;text-align:left;padding:11px 14px;border:1.5px solid var(--line);border-radius:12px;background:#f8f9fc;color:var(--ink);cursor:pointer}.sugg button:hover,.sugg button.on{border-color:var(--navy);background:#fff}
 ol.passi{margin:0;padding-left:20px;line-height:1.6}
 .app header.top,.app footer{display:none}
 @media print{header.top,.noprint,footer{display:none!important}.hero{background:#fff;color:var(--ink)}main{margin:0}.card{box-shadow:none;border:0}}
@@ -235,7 +236,8 @@ ol.passi{margin:0;padding-left:20px;line-height:1.6}
       + '<div class="two"><div><label class="l" for="tel">Cellulare</label><input type="tel" id="tel" autocomplete="tel" maxlength="20"></div>'
       + '<div><label class="l" for="email">Email</label><input type="email" id="email" autocomplete="email" maxlength="120"></div></div>'
       + '<div class="note" style="margin-top:-6px">Almeno uno dei due: ti mandiamo la conferma e il tuo codice sconto.</div>'
-      + '<div><label class="l" for="ded">Dedica (facoltativa)</label><textarea id="ded" maxlength="600" placeholder="Scrivi il tuo augurio…"></textarea></div>'
+      + '<div><label class="l" for="ded">Dedica (facoltativa)</label><textarea id="ded" maxlength="600" placeholder="Scrivi il tuo augurio…"></textarea>'
+      + '<button class="btn ghost sm" type="button" id="idee" style="margin-top:8px">✨ Suggeriscimi una dedica</button><div class="sugg" id="sugg" role="group" aria-label="Dediche suggerite"></div></div>'
       + '<label class="check"><input type="checkbox" id="anon"> Non mostrare il mio nome al festeggiato</label>'
       + '<label class="check"><input type="checkbox" id="nasc"> Non mostrare l’importo al festeggiato</label>'
       + '<div class="trap" aria-hidden="true"><label>Sito <input type="text" id="sito" tabindex="-1" autocomplete="off"></label></div>'
@@ -256,6 +258,8 @@ ol.passi{margin:0;padding-left:20px;line-height:1.6}
     });
     imp.oninput = function () { form.querySelectorAll('.importi button').forEach(function (x) { x.classList.toggle('on', x.dataset.v === imp.value); }); };
     form.querySelectorAll('input[name=esp]').forEach(function (r) { r.onchange = function () { box.style.display = form.querySelector('input[name=esp]:checked').value ? 'none' : ''; }; });
+
+    attivaDediche(ev);
 
     form.onsubmit = function (e) {
       e.preventDefault();
@@ -281,6 +285,32 @@ ol.passi{margin:0;padding-left:20px;line-height:1.6}
         if (r.redirect) { bt.textContent = 'Ti porto al pagamento sicuro…'; location.href = r.redirect; return; }
         pagamento(ev, r, d);
       }).catch(function (x) { err.textContent = x.message; err.style.display = 'block'; bt.disabled = false; bt.textContent = 'Continua'; });
+    };
+  }
+
+  /* ---------------- Suggerimenti per la dedica: frasi pronte, tre per volta ---------------- */
+  var DEDICHE = {
+    nozze: ['Che la vostra vita insieme sia il viaggio più bello di tutti. Auguri di cuore!', 'Due valigie, una sola strada: vi auguriamo mille partenze e un solo grande amore.', 'Oggi dite sì, domani vi aspetta il mondo. Godetevi ogni istante!', 'Con questo pensiero vi accompagniamo per un pezzetto di strada. Buon viaggio, sposi!', 'Vi auguriamo giorni pieni di sole, risate e posti nuovi da scoprire insieme.', 'Che il vostro amore non perda mai la voglia di partire. Tanti auguri!'],
+    compleanno: ['Tanti auguri! Quest’anno il regalo non si scarta: si parte.', 'Un altro anno, un’altra avventura. Goditi ogni chilometro, te lo meriti!', 'Ti auguro un anno pieno di partenze felici e di ritorni con tanto da raccontare.', 'Buon compleanno! Fai la valigia, al resto abbiamo pensato noi.', 'Che questo viaggio ti regali tanti ricordi quanti sorrisi regali tu a noi.', 'Auguri di cuore! Portaci con te, almeno in una cartolina.'],
+    laurea: ['Congratulazioni! Dopo tanti libri, adesso è il momento di sfogliare il mondo.', 'Un traguardo così merita una partenza. Siamo fieri di te!', 'Hai studiato tanto: ora l’unico esame è scegliere dove andare.', 'Complimenti! Che questo sia il primo di tanti viaggi importanti.', 'Il futuro ti aspetta, ma prima goditi una bella vacanza.', 'Che bel traguardo! Ora stacca la spina e buon viaggio.'],
+    altro: ['Un piccolo pensiero per un grande viaggio. Con tutto il nostro affetto.', 'Che sia un viaggio pieno di cose belle, come quelle che auguriamo a te.', 'Parti, riposati, divertiti: te lo meriti proprio.', 'Con questo regalo ti accompagniamo un po’ anche noi. Buon viaggio!', 'I ricordi più belli hanno sempre una valigia vicino. Tanti auguri!', 'Un abbraccio grande, e poi via: il mondo ti aspetta.']
+  };
+  function attivaDediche(ev) {
+    var o = String(ev.occasione || ''), tipo = /nozz|matrimon|spos/i.test(o) ? 'nozze' : /complean/i.test(o) ? 'compleanno' : /laure/i.test(o) ? 'laurea' : 'altro';
+    var lista = DEDICHE[tipo], giro = 0, ded = $('ded'), ultima = '';
+    $('idee').onclick = function () {
+      var tre = [0, 1, 2].map(function (k) { return lista[(giro * 3 + k) % lista.length]; }); giro++;
+      $('sugg').innerHTML = tre.map(function (x) { return '<button type="button">' + esc(x) + '</button>'; }).join('');
+      $('idee').textContent = '✨ Altre tre dediche';
+      $('sugg').querySelectorAll('button').forEach(function (b, k) {
+        b.onclick = function () {
+          var gia = ded.value.trim();   // quello che l'invitato ha scritto da se' non si perde
+          if (ultima && gia.indexOf(ultima) >= 0) ded.value = gia.replace(ultima, function () { return tre[k]; });
+          else ded.value = (gia ? gia + '\n' : '') + tre[k];
+          ded.value = ded.value.slice(0, 600); ultima = tre[k];
+          $('sugg').querySelectorAll('button').forEach(function (y) { y.classList.toggle('on', y === b); });
+        };
+      });
     };
   }
 
